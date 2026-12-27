@@ -15,6 +15,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install ShellCheck 0.12.0
+        # Pinned so CI matches the version the baseline was made with.
+        # The runner's preinstalled ShellCheck (0.11.0) flags a block differently.
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/shellcheck.txz" \
+            https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz
+          tar -xJf "$RUNNER_TEMP/shellcheck.txz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/shellcheck-v0.12.0" >> "$GITHUB_PATH"
+
       - name: ShellCheck version
         run: shellcheck --version
 
