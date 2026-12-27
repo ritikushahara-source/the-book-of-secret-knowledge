@@ -1,0 +1,26 @@
+name: shellcheck
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  readme-shell-blocks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck version
+        run: shellcheck --version
+
+      - name: Check new bash blocks in README.md
+        # Fails only on bash blocks that are not in .github/shellcheck-baseline.txt.
+        # Regenerate the baseline with --update only after reviewing the change.
+        run: >
+          python3 .github/scripts/check_readme_shell.py README.md
+          --baseline .github/shellcheck-baseline.txt
