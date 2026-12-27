@@ -2304,7 +2304,7 @@ diff <(cd directory1 && find | sort) <(cd directory2 && find | sort)
 ###### Compare output of two commands
 
 ```bash
-diff <(cat /etc/passwd) <(cut -f2 /etc/passwd)
+diff <(cat /etc/passwd) <(cut -d: -f2 /etc/passwd)
 ```
 
 ___
@@ -2348,7 +2348,7 @@ ___
 ###### Annotate tail -f with timestamps
 
 ```bash
-tail -f file | while read ; do echo "$(date +%T.%N) $REPLY" ; done
+tail -f file | while IFS= read -r REPLY; do echo "$(date +%T.%N) $REPLY"; done
 ```
 
 ###### Analyse an Apache access log for the most common IP addresses
@@ -2479,7 +2479,7 @@ who -b
 ###### Detect a user sudo-su'd into the current shell
 
 ```bash
-[[ $(who -m | awk '{ print $1 }') == $(whoami) ]] || echo "You are su-ed to $(whoami)"
+[ -t 0 ] && [[ $(who -m | awk '{ print $1 }') != $(whoami) ]] && echo "You are su-ed to $(whoami)"
 ```
 
 ___
@@ -2519,9 +2519,6 @@ ___
 ### Record session
 # 1)
 script -t 2>~/session.time -a ~/session.log
-
-# 2)
-script --timing=session.time session.log
 
 ### Replay session
 scriptreplay --timing=session.time session.log
@@ -3325,7 +3322,7 @@ host1> psql -U db_user -d db_dev -p 9051 -h localhost
 host1> ssh -nNT -R 9051:db.d.x:5432 node.d.y
 
 # Connect to the service:
-host2> psql -U postgres -d postgres -p 8000 -h localhost
+host2> psql -U postgres -d postgres -p 9051 -h localhost
 ```
 
 ___
@@ -4006,14 +4003,14 @@ python -m SimpleHTTPServer 8000
 
 ```bash
 # Python 3.x
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 import ssl
 
-httpd = HTTPServer(('localhost', 4443), BaseHTTPRequestHandler)
+httpd = HTTPServer(('localhost', 4443), SimpleHTTPRequestHandler)
 
-httpd.socket = ssl.wrap_socket (httpd.socket,
-        keyfile="path/to/key.pem",
-        certfile='path/to/cert.pem', server_side=True)
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.load_cert_chain(certfile="path/to/cert.pem", keyfile="path/to/key.pem")
+httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
 
 httpd.serve_forever()
 
@@ -4025,7 +4022,7 @@ httpd = BaseHTTPServer.HTTPServer(('localhost', 4443),
         SimpleHTTPServer.SimpleHTTPRequestHandler)
 
 httpd.socket = ssl.wrap_socket (httpd.socket,
-        keyfile="path/tp/key.pem",
+        keyfile="path/to/key.pem",
         certfile='path/to/cert.pem', server_side=True)
 
 httpd.serve_forever()
@@ -4118,7 +4115,7 @@ awk '/server {/,/}/' filename
 ###### Print multiple columns with separators
 
 ```bash
-awk -F' ' '{print "ip:\t" $2 "\n port:\t" $3' filename
+awk -F' ' '{print "ip:\t" $2 "\n port:\t" $3}' filename
 ```
 
 ###### Remove empty lines
@@ -4146,7 +4143,7 @@ awk '{sub(/^[ \t]+/, ""); print}' filename
 
 ```bash
 # uniq
-awk 'a !~ $0{print}; {a=$0}' filename
+awk 'a != $0{print}; {a=$0}' filename
 ```
 
 ###### Remove duplicate entries in a file without sorting
@@ -4224,7 +4221,7 @@ Alternatives:
 perl -p -e 's/\n/ /' /path/to/file
 
 # bash version (slow):
-while read line ; do printf "%s" "$line " ; done < file
+while IFS= read -r line || [ -n "$line" ]; do printf "%s " "$line"; done < file
 ```
 
 ###### Delete string +N next lines
@@ -4248,7 +4245,6 @@ fgrep "pattern" * -R
 ###### Show only for multiple patterns
 
 ```bash
-grep 'INFO*'\''WARN' filename
 grep 'INFO\|WARN' filename
 grep -e INFO -e WARN filename
 grep -E '(INFO|WARN)' filename
@@ -4301,10 +4297,10 @@ perl -i -pe's/SEARCH/REPLACE/' filename
 perl -p -i.orig -e 's/\bfoo\b/bar/g' *.conf
 ```
 
-###### Prints the first 20 lines from `*.conf` files
+###### Prints the first 20 lines of each `*.conf` file
 
 ```bash
-perl -pe 'exit if $. > 20' *.conf
+for f in *.conf; do head -n 20 "$f"; done
 ```
 
 ###### Search lines 10 to 20
@@ -4319,7 +4315,7 @@ perl -ne 'print if 10 .. 20' filename
 perl -i.orig -ne 'print unless 1 .. 10' filename
 ```
 
-###### Delete all but lines between foo and bar (and backup original)
+###### Delete lines from foo through bar (and backup original)
 
 ```bash
 perl -i.orig -ne 'print unless /^foo$/ .. /^bar$/' filename
